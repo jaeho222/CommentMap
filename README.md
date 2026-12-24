@@ -8,11 +8,43 @@
 
 ## 실행
 
+### 필요한 것
+
+| | 예시 화면만 보기 | 새 영상 분석과 예시 자동 갱신 |
+|---|---|---|
+| Docker Desktop (Windows는 WSL 2) | 필요 | 필요 |
+| `YOUTUBE_API_KEY` | | 필요. Google Cloud에서 YouTube Data API v3를 켜고 발급 |
+| `ANTHROPIC_API_KEY` | | 필요. Claude 구독과 별개로 API 요금이 나감 |
+| 워커 실행 | | 필요. 계속 켜 두어야 갱신됨 |
+
+### 예시 화면만 보기
+
 ```bash
+docker compose up --build web
+```
+
+http://localhost:3000 을 엽니다. 처음 들어 있는 예시 8개는 2026년 8~9월 댓글을 분석한 샘플이고, 이 상태에서는 바뀌지 않습니다.
+
+### 전체 기능 실행
+
+```bash
+cp .env.example .env      # Windows 명령 프롬프트: copy .env.example .env
+# .env에 키 두 개를 입력
 docker compose up --build
 ```
 
-http://localhost:3000 을 엽니다. API 키 없이도 예시 분석 8개를 볼 수 있습니다. 새 영상을 분석하려면 `.env.example`을 `.env`로 복사해 키 두 개를 넣습니다. 워커 이미지는 PyTorch가 들어 있어 처음 빌드할 때 오래 걸립니다. 화면만 먼저 보려면 `docker compose up --build web`을 실행하세요.
+- 워커가 6시간마다 급상승 검색어에서 최대 2개를 분석해 관심도가 낮은 예시와 바꿉니다. 간격은 `TREND_EVERY_HOURS`로 바꿉니다.
+- 하루 LLM 비용이 `DAILY_BUDGET_USD`(기본 1달러)에 닿으면 새 분석을 멈춥니다.
+- 워커 이미지에는 PyTorch가 들어 있어 첫 빌드가 오래 걸립니다.
+- 갱신 상태는 `docker compose logs worker`로 확인합니다.
+
+실제 API 키를 쓰는 전체 분석은 아직 검증하지 않았습니다. 자동 테스트는 가짜 LLM 응답을 씁니다.
+
+### 공개 배포 전에
+
+- `CLIENT_HASH_SALT`를 무작위 값으로 바꿉니다.
+- 30일이 지난 샘플 댓글을 모두 새 분석으로 바꿉니다. ([이유](docs/decisions.md))
+- 웹 서버 앞에 `X-Forwarded-For`를 직접 설정하는 프록시를 둡니다. 없으면 사용자별 요청 제한을 우회할 수 있습니다.
 
 ## 구조
 
