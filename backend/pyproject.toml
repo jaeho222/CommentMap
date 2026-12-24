@@ -44,3 +44,6 @@ extend-exclude = ["analyzer", "collector", "scripts"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/seed.py" = ["E501"]

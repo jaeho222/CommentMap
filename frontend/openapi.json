@@ -185,6 +185,38 @@
         }
       }
     },
+    "/api/analyses/{ref}/visit": {
+      "post": {
+        "summary": "Add Visit",
+        "operationId": "add_visit_api_analyses__ref__visit_post",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ops": {
       "get": {
         "summary": "Get Ops",
@@ -254,6 +286,36 @@
             ],
             "title": "Slug"
           },
+          "listed": {
+            "type": "boolean",
+            "title": "Listed"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "user",
+              "trend",
+              "seed"
+            ],
+            "title": "Origin"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "예시 목록의 순서와 교체를 정하는 0~100점"
+          },
           "topic": {
             "type": "string",
             "title": "Topic"
@@ -291,18 +353,6 @@
             ],
             "title": "Status"
           },
-          "finished_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
           "claims": {
             "items": {
               "$ref": "#/components/schemas/ClaimOut"
@@ -322,6 +372,10 @@
         "required": [
           "id",
           "slug",
+          "listed",
+          "origin",
+          "finished_at",
+          "interest",
           "topic",
           "category",
           "video_id",
@@ -330,7 +384,6 @@
           "claim_count",
           "stances",
           "status",
-          "finished_at",
           "claims",
           "relations"
         ],
@@ -401,6 +454,36 @@
             ],
             "title": "Slug"
           },
+          "listed": {
+            "type": "boolean",
+            "title": "Listed"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "user",
+              "trend",
+              "seed"
+            ],
+            "title": "Origin"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "예시 목록의 순서와 교체를 정하는 0~100점"
+          },
           "topic": {
             "type": "string",
             "title": "Topic"
@@ -433,6 +516,10 @@
         "required": [
           "id",
           "slug",
+          "listed",
+          "origin",
+          "finished_at",
+          "interest",
           "topic",
           "category",
           "video_id",
@@ -496,9 +583,10 @@
       },
       "Clash": {
         "properties": {
-          "slug": {
+          "id": {
             "type": "string",
-            "title": "Slug"
+            "format": "uuid",
+            "title": "Id"
           },
           "topic": {
             "type": "string",
@@ -517,14 +605,14 @@
         },
         "type": "object",
         "required": [
-          "slug",
+          "id",
           "topic",
           "video_id",
           "negative",
           "positive"
         ],
         "title": "Clash",
-        "description": "한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견."
+        "description": "한 댓글창의 의견을 맞서는 두 문장으로 줄인 것."
       },
       "Evidence": {
         "properties": {
@@ -625,20 +713,16 @@
             "type": "string",
             "title": "Text"
           },
-          "comment_count": {
+          "basis": {
             "type": "integer",
-            "title": "Comment Count"
-          },
-          "likes": {
-            "type": "integer",
-            "title": "Likes"
+            "title": "Basis",
+            "description": "이 문장으로 줄인 의견 수"
           }
         },
         "type": "object",
         "required": [
           "text",
-          "comment_count",
-          "likes"
+          "basis"
         ],
         "title": "Side"
       },

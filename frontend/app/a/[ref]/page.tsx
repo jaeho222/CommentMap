@@ -7,6 +7,7 @@ import Progress from "@/components/Progress";
 import ShareButton from "@/components/ShareButton";
 import StanceBar from "@/components/StanceBar";
 import Thumb from "@/components/Thumb";
+import VisitBeacon from "@/components/VisitBeacon";
 import { fromApi, type Analysis, type Status } from "@/lib/api";
 import { verdict } from "@/lib/verdict";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: data.topic,
     description: `${verdict(data.stances)}. 댓글 ${data.comment_count}개에서 의견 ${data.claim_count}개를 찾았어요.`,
-    robots: data.slug ? undefined : { index: false },
+    robots: data.listed ? undefined : { index: false },
   };
 }
 
@@ -37,6 +38,7 @@ export default async function Page({ params }: Props) {
   const { negative, neutral, positive } = data.stances;
   return (
     <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-16">
+      {data.listed && <VisitBeacon id={data.id} />}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
         <a href={`https://www.youtube.com/watch?v=${data.video_id}`} aria-label="유튜브에서 원본 영상 보기" className="sm:w-64">
           <Thumb videoId={data.video_id} className="w-full" />

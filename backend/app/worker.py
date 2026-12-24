@@ -7,7 +7,7 @@ import time
 import structlog
 from sqlalchemy import func
 
-from app import queue, repository
+from app import headline, queue, repository, showcase, trends
 from app.config import Settings, get_settings
 from app.db import SessionLocal
 from app.models import Analysis, LlmCall
@@ -56,11 +56,19 @@ def process(job: Analysis, settings: Settings, pipeline=run_pipeline, session_fa
     try:
         with claude_client.observe(before_call, after_call):
             title, topic, comments, result = pipeline(job)
+            # 두 문장은 예시 목록에만 쓰인다. 사용자가 요청한 분석에는 비용을 들이지 않는다.
+            publishable, name, lines = False, "", None
+            if job.origin == "trend":
+                publishable, name, lines = headline.write(topic, repository.grounded(comments, result["claims"]))
         with session_factory() as s:
             row = queue.lock_owned(s, job.id, attempt)
             repository.save_result(s, row, comments, result)
-            row.video_title, row.topic = title, topic
+            row.video_title, row.topic, row.headline = title, name or topic, lines
             row.status, row.stage, row.finished_at, row.lease_until = "done", "done", func.now(), None
+            if publishable:
+                s.flush()
+                s.refresh(row)
+                bound.info("showcase", listed=showcase.promote(s, row, settings.showcase_slots))
             s.commit()
         bound.info("done")
     except queue.LostLease:
@@ -93,7 +101,7 @@ def main() -> None:
             job = queue.claim_next(s, lease_seconds=settings.lease_seconds, max_attempts=settings.max_attempts)
         if job:
             process(job, settings)
-        else:
+        elif not trends.refresh(settings):
             time.sleep(settings.poll_seconds)
 
 

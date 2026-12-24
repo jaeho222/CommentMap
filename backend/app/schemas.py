@@ -23,6 +23,10 @@ class StanceCounts(BaseModel):
 class AnalysisSummary(BaseModel):
     id: uuid.UUID
     slug: str | None
+    listed: bool
+    origin: Literal["user", "trend", "seed"]
+    finished_at: datetime | None
+    interest: float = Field(description="예시 목록의 순서와 교체를 정하는 0~100점")
     topic: str
     category: str
     video_id: str
@@ -63,14 +67,13 @@ class RelationOut(BaseModel):
 
 class Side(BaseModel):
     text: str
-    comment_count: int
-    likes: int
+    basis: int = Field(description="이 문장으로 줄인 의견 수")
 
 
 class Clash(BaseModel):
-    """한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견."""
+    """한 댓글창의 의견을 맞서는 두 문장으로 줄인 것."""
 
-    slug: str
+    id: uuid.UUID
     topic: str
     video_id: str
     negative: Side
@@ -79,7 +82,6 @@ class Clash(BaseModel):
 
 class AnalysisDetail(AnalysisSummary):
     status: Status
-    finished_at: datetime | None
     claims: list[ClaimOut]
     relations: list[RelationOut]
 

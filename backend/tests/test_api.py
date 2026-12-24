@@ -1,5 +1,9 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select
+
 from app.masking import mask
-from app.models import Analysis, Claim, LlmCall, Relation
+from app.models import Analysis, LlmCall, Visit
 
 URL = "https://youtu.be/{}"
 
@@ -60,22 +64,26 @@ def test_slurs_are_masked_only_on_the_way_out():
     assert mask("홍어 맛집") == "홍어 맛집"
 
 
-def test_clash_prefers_opinions_liked_on_both_sides(client, session):
-    a = Analysis(slug="demo", video_id="a" * 11, topic="가격", status="done")
+def listed(session, **kw):
+    a = Analysis(video_id="a" * 11, topic="가격", status="done", finished_at=datetime.now(UTC), listed=True, **kw)
     session.add(a)
-    session.flush()
-    for key, stance, likes in [
-        ("n1", "negative", 90),
-        ("n2", "negative", 10),
-        ("p1", "positive", 0),
-        ("p2", "positive", 8),
-    ]:
-        text = f"{key} 의견을 적은 문장"
-        session.add(
-            Claim(analysis_id=a.id, key=key, text=text, stance=stance, comment_count=1, likes=likes, evidence=[])
-        )
-    session.add(Relation(analysis_id=a.id, source="n1", target="p1", type="attack"))
-    session.add(Relation(analysis_id=a.id, source="p2", target="n2", type="attack"))
     session.commit()
+    return a
+
+
+def test_clashes_come_only_from_listed_headlines(client, session):
+    line = {"negative": {"text": "짱깨 폰", "claims": ["c1", "c2"]}, "positive": {"text": "좋다", "claims": ["c3"]}}
+    shown = listed(session, headline=line)
+    listed(session, headline=None)
     [clash] = client.get("/api/clashes").json()
-    assert (clash["negative"]["likes"], clash["positive"]["likes"]) == (10, 8)
+    assert clash["id"] == str(shown.id)
+    assert clash["negative"] == {"text": "○○ 폰", "basis": 2}
+
+
+def test_a_person_counts_once_a_day_and_raises_interest(client, session):
+    a = listed(session)
+    assert client.get("/api/analyses").json()[0]["interest"] == 0
+    for ip in ["1.1.1.1", "1.1.1.1", "2.2.2.2"]:
+        assert client.post(f"/api/analyses/{a.id}/visit", headers={"x-client-ip": ip}).status_code == 204
+    assert session.scalar(select(func.count()).select_from(Visit)) == 2
+    assert client.get("/api/analyses").json()[0]["interest"] > 0

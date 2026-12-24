@@ -11,7 +11,7 @@ export default function MyAnalyses() {
     <section id="mine" className="mt-12 scroll-mt-20">
       <h2 className="text-lg font-bold">내 분석</h2>
       {items.length === 0 ? (
-        <p className="mt-2 text-mute">맨 위 칸에 영상 주소를 붙여넣으면 분석 결과가 여기에 모여요. 이 브라우저에서만 보여요.</p>
+        <p className="mt-2 text-mute">맨 위 칸에 영상 주소를 붙여넣으면 분석 결과가 여기에 모여요. 이 브라우저에서만 보이고, 30일 뒤에 지워져요.</p>
       ) : (
         <ul className="mt-2 border-t border-ink">
           {items.map((m) => (

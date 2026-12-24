@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analyses/{ref}/visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Visit */
+        post: operations["add_visit_api_analyses__ref__visit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ops": {
         parameters: {
             query?: never;
@@ -139,6 +156,20 @@ export interface components {
             id: string;
             /** Slug */
             slug: string | null;
+            /** Listed */
+            listed: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "user" | "trend" | "seed";
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Interest
+             * @description 예시 목록의 순서와 교체를 정하는 0~100점
+             */
+            interest: number;
             /** Topic */
             topic: string;
             /** Category */
@@ -157,8 +188,6 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "done" | "failed";
-            /** Finished At */
-            finished_at: string | null;
             /** Claims */
             claims: components["schemas"]["ClaimOut"][];
             /** Relations */
@@ -195,6 +224,20 @@ export interface components {
             id: string;
             /** Slug */
             slug: string | null;
+            /** Listed */
+            listed: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "user" | "trend" | "seed";
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Interest
+             * @description 예시 목록의 순서와 교체를 정하는 0~100점
+             */
+            interest: number;
             /** Topic */
             topic: string;
             /** Category */
@@ -231,11 +274,14 @@ export interface components {
         };
         /**
          * Clash
-         * @description 한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견.
+         * @description 한 댓글창의 의견을 맞서는 두 문장으로 줄인 것.
          */
         Clash: {
-            /** Slug */
-            slug: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Topic */
             topic: string;
             /** Video Id */
@@ -284,10 +330,11 @@ export interface components {
         Side: {
             /** Text */
             text: string;
-            /** Comment Count */
-            comment_count: number;
-            /** Likes */
-            likes: number;
+            /**
+             * Basis
+             * @description 이 문장으로 줄인 의견 수
+             */
+            basis: number;
         };
         /** StageUsage */
         StageUsage: {
@@ -493,6 +540,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AnalysisDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_visit_api_analyses__ref__visit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

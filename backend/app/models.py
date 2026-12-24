@@ -1,11 +1,12 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 STATUSES = ("queued", "running", "done", "failed")
+ORIGINS = ("user", "trend", "seed")
 STANCES = ("positive", "negative", "neutral")
 RELATION_TYPES = ("support", "attack", "related")
 
@@ -24,6 +25,8 @@ class Analysis(Base):
     __tablename__ = "analyses"
     __table_args__ = (
         CheckConstraint(_in("status", STATUSES), name="analyses_status_check"),
+        CheckConstraint(_in("origin", ORIGINS), name="analyses_origin_check"),
+        Index("ix_analyses_listed", "listed", postgresql_where=text("listed")),
         Index("ix_analyses_queue", "created_at", postgresql_where=text("status IN ('queued', 'running')")),
         # 같은 요청이 동시에 두 번 들어와도 진행 중인 분석은 하나만 존재한다.
         Index(
@@ -46,6 +49,15 @@ class Analysis(Base):
     max_comments: Mapped[int] = mapped_column(default=100)
     client_hash: Mapped[str | None]
 
+    origin: Mapped[str] = mapped_column(default="user", server_default="user")
+    # 첫 화면의 예시 목록에 올라 있는지
+    listed: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    # 구글 트렌드 검색량 구간의 하한 (예: "2000+" → 2000)
+    search_volume: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    trend_keyword: Mapped[str | None]
+    # {"negative": {"text", "claims"}, "positive": {...}} 첫 화면에 거는 두 문장과 그 근거
+    headline: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+
     status: Mapped[str] = mapped_column(default="queued")
     stage: Mapped[str] = mapped_column(default="queued")
     error: Mapped[str | None]
@@ -54,6 +66,25 @@ class Analysis(Base):
     lease_until: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime | None]
+
+
+class Visit(Base):
+    """하루에 한 사람은 한 번만 센다. IP는 저장하지 않고 해시만 남긴다."""
+
+    __tablename__ = "visits"
+
+    analysis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("analyses.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True, server_default=func.current_date())
+    client_hash: Mapped[str] = mapped_column(primary_key=True)
+
+
+class TrendRun(Base):
+    __tablename__ = "trend_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    queued: Mapped[int] = mapped_column(default=0)
+    error: Mapped[str | None]
 
 
 class Comment(Base):

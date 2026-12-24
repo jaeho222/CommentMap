@@ -29,7 +29,7 @@ def health(session: Session = Depends(get_session)) -> dict[str, str]:
 
 @app.get("/api/analyses")
 def list_analyses(session: Session = Depends(get_session)) -> list[AnalysisSummary]:
-    return repository.list_curated(session)
+    return repository.list_showcase(session)
 
 
 @app.get("/api/clashes")
@@ -84,6 +84,18 @@ def get_status(ref: str, session: Session = Depends(get_session)) -> AnalysisSta
 @app.get("/api/analyses/{ref}")
 def get_analysis(ref: str, session: Session = Depends(get_session)) -> AnalysisDetail:
     return repository.detail(session, _get(ref, session))
+
+
+@app.post("/api/analyses/{ref}/visit", status_code=204)
+def add_visit(
+    ref: str,
+    request: Request,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    analysis = _get(ref, session)
+    if analysis.listed:
+        repository.add_visit(session, analysis.id, client_hash(request, settings))
 
 
 @app.get("/api/ops")

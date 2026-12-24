@@ -3,8 +3,11 @@ import "@fontsource/ibm-plex-sans-kr/400.css";
 import "@fontsource/ibm-plex-sans-kr/600.css";
 import "@fontsource/ibm-plex-sans-kr/700.css";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import AnalyzeForm from "@/components/AnalyzeForm";
+import RememberPalette from "@/components/RememberPalette";
+import { PALETTE_COOKIE, paletteVars, pickPalette } from "@/lib/palette";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,10 +16,12 @@ export const metadata: Metadata = {
   description: "유튜브 댓글에서 어떤 의견이 서로 맞부딪치는지 보여줍니다.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const palette = pickPalette((await cookies()).get(PALETTE_COOKIE)?.value);
   return (
-    <html lang="ko">
+    <html lang="ko" data-palette={palette.id} style={paletteVars(palette) as React.CSSProperties}>
       <body>
+        <RememberPalette id={palette.id} />
         <header className="border-b border-line bg-paper md:sticky md:top-0 md:z-20">
           <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 md:flex-nowrap">
             <Link href="/" className="font-voice text-[22px] leading-none">

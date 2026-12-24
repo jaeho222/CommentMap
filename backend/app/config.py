@@ -14,6 +14,14 @@ class Settings(BaseSettings):
     client_hash_salt: str = "change-me"
     reuse_hours: int = 24
 
+    # 첫 화면 예시 자동 교체
+    showcase_slots: int = 8
+    trend_every_hours: int = 6
+    trend_picks: int = 2
+    trend_min_comments: int = 200
+    trend_max_comments: int = 300
+    retention_days: int = 30
+
     lease_seconds: int = 300
     max_attempts: int = 3
     poll_seconds: float = 2.0

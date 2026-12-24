@@ -11,6 +11,7 @@ async function proxy(req: NextRequest) {
       body: req.method === "POST" ? await req.text() : undefined,
       cache: "no-store",
     });
+    if (res.status === 204) return new Response(null, { status: 204 });
     return new Response(res.body, { status: res.status, headers: { "content-type": "application/json" } });
   } catch {
     return Response.json({ detail: "분석 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: 502 });

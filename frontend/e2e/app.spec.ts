@@ -14,14 +14,30 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 }
 
-test("다른 충돌로 넘기고, 그 댓글창으로 들어간다", async ({ page }) => {
-  await page.goto("/");
+test("접속할 때마다 다른 충돌이 걸리고, 누르면 그 분석으로 들어간다", async ({ page }) => {
   const hero = page.getByLabel("댓글창에서 맞붙은 두 의견");
-  const before = await hero.innerText();
-  await hero.getByRole("button", { name: "다른 댓글창 보기" }).click();
-  expect(await hero.innerText()).not.toBe(before);
+  await page.goto("/");
+  const first = await hero.getByRole("link").getAttribute("href");
+  await expect.poll(async () => (await page.context().cookies()).some((c) => first?.endsWith(c.value))).toBe(true);
+  await page.reload();
+  const second = await hero.getByRole("link").getAttribute("href");
+  expect(second).not.toBe(first);
+  await hero.getByRole("button", { name: "다른 주제 보기" }).click();
+  await expect(hero.getByRole("link")).not.toHaveAttribute("href", second!);
   await hero.getByRole("link").click();
   await expect(page.getByRole("heading", { name: "정면으로 부딪친 의견" })).toBeVisible();
+});
+
+test("접속할 때마다 색이 바뀌고, 사이트 안에서 이동할 때는 그대로다", async ({ page }) => {
+  const palette = () => page.locator("html").getAttribute("data-palette");
+  await page.goto("/");
+  const first = await palette();
+  await expect.poll(async () => (await page.context().cookies()).some((c) => c.value === first)).toBe(true);
+  await page.getByLabel("댓글창에서 맞붙은 두 의견").getByRole("link").click();
+  await page.waitForURL(/\/a\//);
+  expect(await palette()).toBe(first);
+  await page.goto("/");
+  expect(await palette()).not.toBe(first);
 });
 
 test("의견을 고르면 근거 댓글이 바뀌고, 목록에서 찾을 수 있다", async ({ page }) => {

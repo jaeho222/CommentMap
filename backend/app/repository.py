@@ -3,12 +3,13 @@
 import math
 import uuid
 
-from sqlalchemy import and_, delete, func, or_, select
-from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
+from app import showcase
 from app.masking import mask
-from app.models import RELATION_TYPES, STANCES, Analysis, Claim, Comment, LlmCall, Relation
+from app.models import RELATION_TYPES, STANCES, Analysis, Claim, Comment, LlmCall, Relation, Visit
 from app.schemas import (
     AnalysisDetail,
     AnalysisSummary,
@@ -29,6 +30,12 @@ def _popular_threshold(likes: list[int]) -> int:
     """좋아요 상위 30%에 드는 최소 좋아요 수. 좋아요 0개는 인기 댓글로 치지 않는다."""
     top = sorted(likes, reverse=True)[: max(1, math.ceil(len(likes) * 0.3))]
     return max(1, top[-1]) if top else 1
+
+
+def grounded(comments: list[dict], claims: list[dict]) -> list[dict]:
+    """근거 댓글이 원문에 실제로 있는 의견만."""
+    source = {c["text"].strip() for c in comments}
+    return [c for c in claims if any(t.strip() in source for t in c["sample_comments"])]
 
 
 def save_result(session: Session, analysis: Analysis, comments: list[dict], result: dict) -> None:
@@ -99,10 +106,15 @@ def _summaries(session: Session, analyses: list[Analysis]) -> list[AnalysisSumma
         .group_by(Claim.analysis_id, Claim.stance)
     ):
         stances.setdefault(analysis_id, {})[stance] = n
+    interests = showcase.scores(session, [a for a in analyses if a.finished_at])
     return [
         AnalysisSummary(
             id=a.id,
             slug=a.slug,
+            listed=a.listed,
+            origin=a.origin,
+            finished_at=a.finished_at,
+            interest=interests.get(a.id, 0),
             topic=a.topic,
             category=a.category,
             video_id=a.video_id,
@@ -115,10 +127,10 @@ def _summaries(session: Session, analyses: list[Analysis]) -> list[AnalysisSumma
     ]
 
 
-def list_curated(session: Session) -> list[AnalysisSummary]:
-    """slug가 있는 공개 분석만. 사용자가 요청한 분석은 주소를 아는 사람만 볼 수 있다."""
-    rows = session.scalars(select(Analysis).where(Analysis.slug.is_not(None), Analysis.status == "done")).all()
-    return sorted(_summaries(session, list(rows)), key=lambda s: -s.claim_count)
+def list_showcase(session: Session) -> list[AnalysisSummary]:
+    """첫 화면의 예시. 사용자가 요청한 분석은 주소를 아는 사람만 볼 수 있다."""
+    rows = showcase.listed(session)
+    return sorted(_summaries(session, rows), key=lambda s: (-s.interest, -s.finished_at.timestamp()))
 
 
 def find(session: Session, ref: str) -> Analysis | None:
@@ -138,7 +150,6 @@ def detail(session: Session, analysis: Analysis) -> AnalysisDetail:
     return AnalysisDetail(
         **_summaries(session, [analysis])[0].model_dump(),
         status=analysis.status,
-        finished_at=analysis.finished_at,
         claims=[
             ClaimOut(
                 id=c.key,
@@ -155,36 +166,27 @@ def detail(session: Session, analysis: Analysis) -> AnalysisDetail:
     )
 
 
-# 첫 화면에 크게 싣는 문장이라 한눈에 읽히는 길이만 쓴다.
-HEADLINE_LENGTH = (8, 34)
-
-
 def list_clashes(session: Session) -> list[Clash]:
-    """공개 분석마다 하나씩. 양쪽 다 공감을 얻은 충돌이 앞에 오도록 적은 쪽 좋아요를 기준으로 고른다."""
-    neg, pos = aliased(Claim), aliased(Claim)
-    readable = [func.length(c.text).between(*HEADLINE_LENGTH) for c in (neg, pos)]
-    joined = or_(
-        and_(Relation.source == neg.key, Relation.target == pos.key),
-        and_(Relation.source == pos.key, Relation.target == neg.key),
-    )
-    order = (func.least(neg.likes, pos.likes).desc(), (neg.likes + pos.likes).desc(), neg.id, pos.id)
-    rows = session.execute(
-        select(Analysis, neg, pos)
-        .ext(distinct_on(Analysis.id))
-        .join(Relation, Relation.analysis_id == Analysis.id)
-        .join(neg, and_(neg.analysis_id == Analysis.id, neg.stance == "negative"))
-        .join(pos, and_(pos.analysis_id == Analysis.id, pos.stance == "positive"))
-        .where(Analysis.slug.is_not(None), Analysis.status == "done", Relation.type == "attack", joined, *readable)
-        .order_by(Analysis.id, *order)
-    ).all()
+    rows = [a for a in showcase.listed(session) if a.headline]
 
-    def side(c: Claim) -> Side:
-        return Side(text=mask(c.text), comment_count=c.comment_count, likes=c.likes)
+    def side(raw: dict) -> Side:
+        return Side(text=mask(raw["text"]), basis=len(raw["claims"]))
 
-    rows = sorted(rows, key=lambda r: (-min(r[1].likes, r[2].likes), r[0].slug))
     return [
-        Clash(slug=a.slug, topic=a.topic, video_id=a.video_id, negative=side(n), positive=side(p)) for a, n, p in rows
+        Clash(
+            id=a.id,
+            topic=a.topic,
+            video_id=a.video_id,
+            negative=side(a.headline["negative"]),
+            positive=side(a.headline["positive"]),
+        )
+        for a in rows
     ]
+
+
+def add_visit(session: Session, analysis_id: uuid.UUID, client_hash: str) -> None:
+    session.execute(insert(Visit).values(analysis_id=analysis_id, client_hash=client_hash).on_conflict_do_nothing())
+    session.commit()
 
 
 def spent_today(session: Session) -> float:

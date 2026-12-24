@@ -26,7 +26,7 @@ def schema():
 def clean(schema):
     yield
     with engine.begin() as c:
-        c.execute(text("TRUNCATE analyses, llm_calls RESTART IDENTITY CASCADE"))
+        c.execute(text("TRUNCATE analyses, llm_calls, trend_runs RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture

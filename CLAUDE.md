@@ -14,4 +14,4 @@
 - `evals/baseline.json`은 품질이 좋아졌을 때만 갱신한다.
 - 화면을 고치기 전에 docs/decisions.md 6~8번을 읽는다. 색은 입장을 나타낼 때만 쓴다.
 - 화면 테스트는 앱을 띄운 뒤 `npm run e2e`.
-- 입장 색으로 빨강·파랑을 쓰지 않는다 (docs/decisions.md 6번).
+- 입장 색은 `frontend/lib/palette.ts`에서만 정한다. 화면에 색 값을 직접 적지 않는다.
