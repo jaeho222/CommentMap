@@ -9,7 +9,7 @@ from app import queue, repository
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.models import Analysis
-from app.schemas import AnalysisCreate, AnalysisDetail, AnalysisStatus, AnalysisSummary, OpsSummary
+from app.schemas import AnalysisCreate, AnalysisDetail, AnalysisStatus, AnalysisSummary, Clash, OpsSummary
 from app.video import parse_video_id
 
 app = FastAPI(title="CommentMap API", version="2.0.0")
@@ -30,6 +30,11 @@ def health(session: Session = Depends(get_session)) -> dict[str, str]:
 @app.get("/api/analyses")
 def list_analyses(session: Session = Depends(get_session)) -> list[AnalysisSummary]:
     return repository.list_curated(session)
+
+
+@app.get("/api/clashes")
+def list_clashes(session: Session = Depends(get_session)) -> list[Clash]:
+    return repository.list_clashes(session)
 
 
 @app.post("/api/analyses", status_code=202)

@@ -37,8 +37,8 @@ export default function Progress({ initial }: { initial: Status }) {
 
   if (job.status === "failed") {
     return (
-      <div role="alert" className="bg-neg-wash p-6">
-        <h1 className="text-xl font-extrabold">분석을 끝내지 못했어요</h1>
+      <div role="alert" className="rounded-md bg-panel p-6">
+        <h1 className="text-xl font-bold">분석을 끝내지 못했어요</h1>
         <p className="mt-2">{job.error}</p>
       </div>
     );
@@ -46,20 +46,20 @@ export default function Progress({ initial }: { initial: Status }) {
   const now = STEPS.findIndex(([key]) => key === job.stage);
   return (
     <div>
-      <h1 className="text-3xl font-extrabold">댓글을 분석하고 있어요</h1>
+      <h1 className="text-2xl font-bold">댓글을 분석하고 있어요</h1>
       <p className="mt-2 text-mute">이 페이지를 닫아도 분석은 계속돼요. 주소를 저장해 두면 다시 볼 수 있어요.</p>
       <ol className="mt-8 max-w-md" aria-live="polite">
         {STEPS.map(([key, label], i) => (
           <li
             key={key}
             aria-current={i === now ? "step" : undefined}
-            className={`border-l-4 py-2.5 pl-4 ${i < now ? "border-ink" : i === now ? "border-ink bg-wash text-lg font-extrabold" : "border-line text-mute"}`}
+            className={`border-l-4 py-2.5 pl-4 ${i < now ? "border-ink" : i === now ? "border-ink bg-panel text-lg font-bold" : "border-line text-mute"}`}
           >
             {label}
           </li>
         ))}
       </ol>
-      {offline && <p className="mt-4 font-semibold text-neg">연결이 끊겼어요. 다시 연결하는 중이에요.</p>}
+      {offline && <p className="mt-4 font-semibold">연결이 끊겼어요. 다시 연결하는 중이에요.</p>}
     </div>
   );
 }

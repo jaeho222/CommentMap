@@ -85,6 +85,28 @@
         }
       }
     },
+    "/api/clashes": {
+      "get": {
+        "summary": "List Clashes",
+        "operationId": "list_clashes_api_clashes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Clash"
+                  },
+                  "type": "array",
+                  "title": "Response List Clashes Api Clashes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/analyses/{ref}/status": {
       "get": {
         "summary": "Get Status",
@@ -472,6 +494,38 @@
         ],
         "title": "ClaimOut"
       },
+      "Clash": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "negative": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "positive": {
+            "$ref": "#/components/schemas/Side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "topic",
+          "video_id",
+          "negative",
+          "positive"
+        ],
+        "title": "Clash",
+        "description": "한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견."
+      },
       "Evidence": {
         "properties": {
           "text": {
@@ -564,6 +618,29 @@
           "type"
         ],
         "title": "RelationOut"
+      },
+      "Side": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "comment_count": {
+            "type": "integer",
+            "title": "Comment Count"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "comment_count",
+          "likes"
+        ],
+        "title": "Side"
       },
       "StageUsage": {
         "properties": {

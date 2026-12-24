@@ -6,6 +6,7 @@ export type Summary = S["AnalysisSummary"];
 export type Status = S["AnalysisStatus"];
 export type Claim = S["ClaimOut"];
 export type Relation = S["RelationOut"];
+export type Clash = S["Clash"];
 export type Ops = S["OpsSummary"];
 export type Stance = Claim["stance"];
 

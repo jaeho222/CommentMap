@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { STANCE_LABEL, type Claim, type Relation } from "@/lib/api";
 import { buildBoard, neighbours } from "@/lib/board";
 
-const ROW = 76;
+const ROW = 68;
 
 export default function DebateBoard({ claims, relations }: { claims: Claim[]; relations: Relation[] }) {
   const board = useMemo(() => buildBoard(claims, relations), [claims, relations]);
@@ -14,7 +14,7 @@ export default function DebateBoard({ claims, relations }: { claims: Claim[]; re
 
   if (board.links.length === 0) {
     return (
-      <p className="bg-wash p-6">
+      <p className="bg-panel p-6">
         긍정과 부정이 직접 맞부딪친 의견이 없어요. 한쪽으로 의견이 모인 댓글창이에요. 아래 목록에서 전체 의견을 볼 수 있어요.
       </p>
     );
@@ -54,14 +54,14 @@ export default function DebateBoard({ claims, relations }: { claims: Claim[]; re
               onMouseLeave={() => setHovered(null)}
               onFocus={() => setHovered(c.id)}
               onBlur={() => setHovered(null)}
-              className={`relative h-full w-full px-2 text-[13px] leading-snug hover:bg-wash sm:px-3 sm:text-[15px] ${tone} ${
-                selected.id === c.id ? "bg-wash font-extrabold" : ""
+              className={`relative h-full w-full px-2 text-[13px] leading-snug hover:bg-panel sm:px-3 sm:text-[15px] ${tone} ${
+                selected.id === c.id ? "bg-panel font-bold" : ""
               }`}
             >
               {/* 막대 길이 = 좋아요. 차이가 커서 제곱근으로 줄인다. */}
               <span
                 aria-hidden
-                className={`absolute inset-y-0 transition-opacity ${bar} ${on ? "opacity-25" : "opacity-10"}`}
+                className={`absolute inset-y-0 transition-opacity ${bar} ${on ? "opacity-55 dark:opacity-35" : "opacity-20 dark:opacity-15"}`}
                 style={{ width: `${Math.sqrt(c.likes / maxLikes) * 100}%` }}
               />
               <span className="relative line-clamp-3 sm:line-clamp-2">{c.text}</span>
@@ -73,12 +73,12 @@ export default function DebateBoard({ claims, relations }: { claims: Claim[]; re
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div>
         <div className="grid grid-cols-[1fr_3.5rem_1fr] pb-2 text-sm font-bold sm:grid-cols-[1fr_9rem_1fr]">
-          <span className="text-right text-neg">부정</span>
+          <span className="text-right text-neg-ink">부정</span>
           <span className="text-center font-normal text-mute">반박</span>
-          <span className="text-pos">긍정</span>
+          <span className="text-pos-ink">긍정</span>
         </div>
         <div className="grid grid-cols-[1fr_3.5rem_1fr] sm:grid-cols-[1fr_9rem_1fr]">
           {column(board.left, "left")}
@@ -111,7 +111,7 @@ export default function DebateBoard({ claims, relations }: { claims: Claim[]; re
 function ClaimPanel(props: { claim: Claim; claims: Claim[]; relations: Relation[]; onPick: (id: string) => void }) {
   const { claim, claims, relations, onPick } = props;
   const near = neighbours(claim.id, claims, relations);
-  const tone = { negative: "text-neg", positive: "text-pos", neutral: "text-mute" }[claim.stance];
+  const tone = { negative: "text-neg-ink", positive: "text-pos-ink", neutral: "text-mute" }[claim.stance];
 
   const list = (title: string, items: Claim[]) =>
     items.length > 0 && (
@@ -132,11 +132,11 @@ function ClaimPanel(props: { claim: Claim; claims: Claim[]; relations: Relation[
     );
 
   return (
-    <aside aria-live="polite" className="bg-wash p-5">
+    <aside aria-live="polite" className="self-start rounded-md bg-panel p-5 lg:sticky lg:top-20">
       <p className={`text-sm font-bold ${tone}`}>
         {STANCE_LABEL[claim.stance]} 의견, 댓글 {claim.comment_count}개
       </p>
-      <h2 className="mt-1 text-lg leading-snug font-extrabold">{claim.text}</h2>
+      <h2 className="mt-1 font-voice text-2xl leading-tight font-normal">{claim.text}</h2>
       <section className="mt-5">
         <h3 className="text-sm font-bold">근거가 된 실제 댓글</h3>
         <ul className="mt-2 space-y-3">

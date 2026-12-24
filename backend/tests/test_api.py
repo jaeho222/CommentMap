@@ -1,4 +1,5 @@
-from app.models import LlmCall
+from app.masking import mask
+from app.models import Analysis, Claim, LlmCall, Relation
 
 URL = "https://youtu.be/{}"
 
@@ -52,3 +53,29 @@ def test_ops_reports_usage_per_stage(client, session):
     session.commit()
     stage = client.get("/api/ops").json()["stages"][0]
     assert (stage["calls"], stage["failures"], stage["input_tokens"], stage["p50_ms"]) == (2, 1, 20, 200)
+
+
+def test_slurs_are_masked_only_on_the_way_out():
+    assert mask("짱깨 폰") == "○○ 폰"
+    assert mask("홍어 맛집") == "홍어 맛집"
+
+
+def test_clash_prefers_opinions_liked_on_both_sides(client, session):
+    a = Analysis(slug="demo", video_id="a" * 11, topic="가격", status="done")
+    session.add(a)
+    session.flush()
+    for key, stance, likes in [
+        ("n1", "negative", 90),
+        ("n2", "negative", 10),
+        ("p1", "positive", 0),
+        ("p2", "positive", 8),
+    ]:
+        text = f"{key} 의견을 적은 문장"
+        session.add(
+            Claim(analysis_id=a.id, key=key, text=text, stance=stance, comment_count=1, likes=likes, evidence=[])
+        )
+    session.add(Relation(analysis_id=a.id, source="n1", target="p1", type="attack"))
+    session.add(Relation(analysis_id=a.id, source="p2", target="n2", type="attack"))
+    session.commit()
+    [clash] = client.get("/api/clashes").json()
+    assert (clash["negative"]["likes"], clash["positive"]["likes"]) == (10, 8)

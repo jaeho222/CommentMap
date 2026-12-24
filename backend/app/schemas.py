@@ -61,6 +61,22 @@ class RelationOut(BaseModel):
     type: Literal["support", "attack", "related"]
 
 
+class Side(BaseModel):
+    text: str
+    comment_count: int
+    likes: int
+
+
+class Clash(BaseModel):
+    """한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견."""
+
+    slug: str
+    topic: str
+    video_id: str
+    negative: Side
+    positive: Side
+
+
 class AnalysisDetail(AnalysisSummary):
     status: Status
     finished_at: datetime | None

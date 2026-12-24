@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clashes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Clashes */
+        get: operations["list_clashes_api_clashes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/analyses/{ref}/status": {
         parameters: {
             query?: never;
@@ -212,6 +229,20 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /**
+         * Clash
+         * @description 한 댓글창에서 가장 크게 부딪친 부정 의견과 긍정 의견.
+         */
+        Clash: {
+            /** Slug */
+            slug: string;
+            /** Topic */
+            topic: string;
+            /** Video Id */
+            video_id: string;
+            negative: components["schemas"]["Side"];
+            positive: components["schemas"]["Side"];
+        };
         /** Evidence */
         Evidence: {
             /** Text */
@@ -248,6 +279,15 @@ export interface components {
              * @enum {string}
              */
             type: "support" | "attack" | "related";
+        };
+        /** Side */
+        Side: {
+            /** Text */
+            text: string;
+            /** Comment Count */
+            comment_count: number;
+            /** Likes */
+            likes: number;
         };
         /** StageUsage */
         StageUsage: {
@@ -379,6 +419,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_clashes_api_clashes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Clash"][];
                 };
             };
         };

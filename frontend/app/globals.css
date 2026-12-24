@@ -1,36 +1,84 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "SUIT";
-  src: url("./fonts/SUIT-Variable.woff2") format("woff2-variations");
-  font-weight: 100 900;
-  font-display: swap;
+/* 의견 문장은 피켓 글씨(Black Han Sans), 나머지는 IBM Plex Sans KR.
+   노랑 = 부정, 초록 = 긍정. 빨강·파랑은 국내 정당 색과 겹쳐서 쓰지 않는다. */
+:root {
+  --paper: #ffffff;
+  --panel: #f3f4f2;
+  --ink: #1d1f1e;
+  --mute: #5e6562;
+  --line: #dcdfdc;
+  --neg: #ffc91f;
+  --neg-ink: #7a5600;
+  --pos: #0b6b4f;
+  --pos-ink: #0b6b4f;
+  --neu: #a3aaa6;
+  color-scheme: light dark;
 }
 
-/* 빨강·파랑은 국내 정당 색과 겹쳐서 입장 색으로 쓰지 않는다. */
-@theme {
-  --font-sans: "SUIT", system-ui, sans-serif;
-  --color-ink: #20242a;
-  --color-mute: #626a73;
-  --color-line: #d5dade;
-  --color-wash: #eef1f3;
-  --color-neg: #8e2f6b;
-  --color-neg-wash: #f7ebf2;
-  --color-pos: #14694b;
-  --color-pos-wash: #e6f2ec;
-  --color-neu: #9aa3ab;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #171918;
+    --panel: #222524;
+    --ink: #f0f2f0;
+    --mute: #a5ada9;
+    --line: #383d3b;
+    --neg-ink: #ffd456;
+    --pos: #11815f;
+    --pos-ink: #62cda7;
+    --neu: #747d79;
+  }
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-voice: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-neg: var(--neg);
+  --color-neg-ink: var(--neg-ink);
+  --color-pos: var(--pos);
+  --color-pos-ink: var(--pos-ink);
+  --color-neu: var(--neu);
 }
 
 body {
-  color: var(--color-ink);
-  background: #fff;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.55;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+button {
+  cursor: pointer;
+}
+
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* 충돌이 바뀔 때 양쪽 문장이 가운데로 부딪쳐 들어온다. 처음 열 때는 움직이지 않는다. */
+@keyframes from-left {
+  from {
+    transform: translateX(-28px);
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(28px);
+  }
+}
+.clash-left {
+  animation: from-left 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.clash-right {
+  animation: from-right 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
 @media (prefers-reduced-motion: reduce) {

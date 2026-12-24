@@ -12,4 +12,6 @@
 - LLM 호출은 `analyzer/claude_client.py`의 `ask_claude`만 쓴다. 비용 기록과 상한이 여기에 걸려 있다.
 - `app/`의 API 경로에서 `analyzer`, `collector`를 import하지 않는다. API 이미지에는 그 의존성이 없다.
 - `evals/baseline.json`은 품질이 좋아졌을 때만 갱신한다.
+- 화면을 고치기 전에 docs/decisions.md 6~8번을 읽는다. 색은 입장을 나타낼 때만 쓴다.
+- 화면 테스트는 앱을 띄운 뒤 `npm run e2e`.
 - 입장 색으로 빨강·파랑을 쓰지 않는다 (docs/decisions.md 6번).

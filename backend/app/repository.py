@@ -3,16 +3,20 @@
 import math
 import uuid
 
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.orm import Session, aliased
 
+from app.masking import mask
 from app.models import RELATION_TYPES, STANCES, Analysis, Claim, Comment, LlmCall, Relation
 from app.schemas import (
     AnalysisDetail,
     AnalysisSummary,
     ClaimOut,
+    Clash,
     OpsSummary,
     RelationOut,
+    Side,
     StageUsage,
     StanceCounts,
 )
@@ -138,17 +142,49 @@ def detail(session: Session, analysis: Analysis) -> AnalysisDetail:
         claims=[
             ClaimOut(
                 id=c.key,
-                text=c.text,
+                text=mask(c.text),
                 stance=c.stance,
                 comment_count=c.comment_count,
                 likes=c.likes,
                 buried=c.buried,
-                evidence=c.evidence,
+                evidence=[{**e, "text": mask(e["text"])} for e in c.evidence],
             )
             for c in claims
         ],
         relations=[RelationOut(source=r.source, target=r.target, type=r.type) for r in relations],
     )
+
+
+# 첫 화면에 크게 싣는 문장이라 한눈에 읽히는 길이만 쓴다.
+HEADLINE_LENGTH = (8, 34)
+
+
+def list_clashes(session: Session) -> list[Clash]:
+    """공개 분석마다 하나씩. 양쪽 다 공감을 얻은 충돌이 앞에 오도록 적은 쪽 좋아요를 기준으로 고른다."""
+    neg, pos = aliased(Claim), aliased(Claim)
+    readable = [func.length(c.text).between(*HEADLINE_LENGTH) for c in (neg, pos)]
+    joined = or_(
+        and_(Relation.source == neg.key, Relation.target == pos.key),
+        and_(Relation.source == pos.key, Relation.target == neg.key),
+    )
+    order = (func.least(neg.likes, pos.likes).desc(), (neg.likes + pos.likes).desc(), neg.id, pos.id)
+    rows = session.execute(
+        select(Analysis, neg, pos)
+        .ext(distinct_on(Analysis.id))
+        .join(Relation, Relation.analysis_id == Analysis.id)
+        .join(neg, and_(neg.analysis_id == Analysis.id, neg.stance == "negative"))
+        .join(pos, and_(pos.analysis_id == Analysis.id, pos.stance == "positive"))
+        .where(Analysis.slug.is_not(None), Analysis.status == "done", Relation.type == "attack", joined, *readable)
+        .order_by(Analysis.id, *order)
+    ).all()
+
+    def side(c: Claim) -> Side:
+        return Side(text=mask(c.text), comment_count=c.comment_count, likes=c.likes)
+
+    rows = sorted(rows, key=lambda r: (-min(r[1].likes, r[2].likes), r[0].slug))
+    return [
+        Clash(slug=a.slug, topic=a.topic, video_id=a.video_id, negative=side(n), positive=side(p)) for a, n, p in rows
+    ]
 
 
 def spent_today(session: Session) -> float:
