@@ -1,153 +1,48 @@
+# CommentMap
 
-Collector
+유튜브 댓글을 요약하지 않고, **어떤 의견이 어떤 의견과 부딪치는지** 보여주는 서비스입니다.
 
-YouTube URL을 입력하면 댓글을 수집·전처리하여
-contracts/comments.schema.json 형식의 comments.json을 생성합니다.
+![홈 화면](docs/images/home.png)
 
-설치
+## 실행
 
-프로젝트 루트에서 가상환경을 활성화한 뒤 필요한 패키지를 설치합니다.
+```bash
+docker compose up --build
+```
 
-pip install -r requirements.txt
+http://localhost:3000 을 엽니다. API 키 없이도 예시 분석 8개를 볼 수 있습니다. 새 영상을 분석하려면 `.env.example`을 `.env`로 복사해 키 두 개를 넣습니다. 워커 이미지는 PyTorch가 들어 있어 처음 빌드할 때 오래 걸립니다. 화면만 먼저 보려면 `docker compose up --build web`을 실행하세요.
 
-프로젝트 루트에 .env 파일을 만들고 YouTube Data API v3 키를 설정합니다.
+## 구조
 
-YOUTUBE_API_KEY=YOUR_API_KEY
+```mermaid
+flowchart LR
+  U[브라우저] --> W[Next.js]
+  W -->|내부 통신| A[FastAPI]
+  A -->|작업 접수 202| P[(PostgreSQL)]
+  K[분석 워커] -->|SKIP LOCKED로 작업 집기| P
+  K --> Y[YouTube API]
+  K --> C[Claude]
+  K -->|결과, 호출별 비용| P
+```
 
-.env는 GitHub에 커밋하지 않습니다.
+분석 순서: 댓글 수집 → 의견 추출 → 같은 의견 병합 → 입장 분류 → 관계 판정 → 근거 검증
 
-테스트
+## 공모전 버전에서 바뀐 점
 
-pytest -q
+| | 전 | 지금 |
+|---|---|---|
+| 분석 요청 | HTTP 요청이 1~2분 대기 | 접수 후 워커가 처리, 재시도와 이어받기 |
+| 저장 | 브라우저 localStorage, JSON 파일 | PostgreSQL, Alembic 마이그레이션 |
+| LLM 비용 | 제한과 기록 없음 | 호출별 기록, 하루 상한, 같은 요청 재사용 |
+| 품질 | 눈으로 확인 | 지표 4개를 CI에서 회귀 검사 |
+| 화면 | 위치가 무작위인 그래프 | 왼쪽 부정, 오른쪽 긍정, 선은 반박 |
 
-댓글 수집
+## 한계
 
-처음에는 댓글 100개만 테스트하는 것을 권장합니다.
+주장의 81.5%가 댓글 하나에서만 나왔습니다. 의견 병합이 약하다는 신호라서 [평가 문서](docs/evaluation.md)에 원인 가설과 다음 실험을 적어 두었습니다. 설계 이유는 [결정 문서](docs/decisions.md)에 있습니다.
 
-python run_collector.py "YOUTUBE_URL" --max-comments 100
+## 만든 사람
 
-전체 수집:
+공모전 버전(2026년 9월): 김지윤(댓글 수집), 박소연(AI 분석), 전재호(프론트엔드·시각화)
 
-python run_collector.py "YOUTUBE_URL"
-
-정상 실행되면 프로젝트 루트에 comments.json이 생성되고,
-contracts/comments.schema.json 검증까지 통과합니다.
-
-Python에서 직접 사용
-
-from collector import collect
-
-comments = collect("YOUTUBE_URL")
-
-출력 형식
-
-[
-  {
-    "id": "Ugx...",
-    "text": "댓글 내용",
-    "likes": 12,
-    "time": "2026-09-19T03:20:00Z"
-  }
-]
-
-각 필드는 다음 의미입니다.
-
-필드
-
-설명
-
-id
-
-YouTube 댓글 고유 ID
-
-text
-
-전처리된 댓글 본문
-
-likes
-
-댓글 좋아요 수
-
-time
-
-댓글 작성 시각(ISO 8601)
-
-전처리
-
-Collector에서는 다음 항목을 제거합니다.
-
-중복 댓글
-
-스팸성 댓글
-
-이모지만 있는 댓글
-
-너무 짧은 댓글
-
-링크만 있거나 링크가 과도하게 포함된 댓글
-
-파일 구성
-
-collector/youtube.py — YouTube URL 파싱 및 댓글 수집
-
-collector/clean.py — 댓글 전처리
-
-collector/__init__.py — collect(url) 제공
-
-run_collector.py — comments.json 생성
-
-test_collector.py — Collector 테스트
-
-토픽 분류, 클러스터링, 주장/반론 분석은 analyzer/에서 처리합니다.
-
-Analyzer
-
-Collector에서 전달받은 댓글을 분석하여
-contracts/opinionmap.schema.json 형식의 OpinionMap을 생성합니다.
-
-분석 과정
-
-댓글 전처리
-→ Claude를 이용한 개별 claim 추출
-→ E5 Embedding을 이용한 유사 claim 후보 생성
-→ Claude를 이용한 동일 의견 판정 및 병합
-→ 각 claim의 stance(positive / negative / neutral) 분석
-→ claim 사이 support / attack / related 관계 분석
-→ 전체 댓글 분포와 인기댓글 분포를 비교한 hidden opinion 분석
-→ OpinionMap JSON 생성
-
-주요 파일
-
-analyzer/preprocess.py — 분석 전 댓글 전처리
-
-analyzer/embed.py — E5 Embedding
-
-analyzer/claim_extractor.py — 댓글에서 claim 추출
-
-analyzer/claim_matcher.py — 동일 의견 판정
-
-analyzer/claim_merger.py — 동일한 claim 병합
-
-analyzer/claim_builder.py — 최종 claim 구성 및 대표댓글 연결
-
-analyzer/stance_classifier.py — claim의 stance 분석
-
-analyzer/relation_builder.py — claim 사이 관계 생성
-
-analyzer/relation_matcher.py — support / attack / related 관계 판정
-
-analyzer/hidden.py — 전체 댓글과 인기댓글 분포를 비교하여 hidden opinion 탐색
-
-analyzer/claude_client.py — Claude API 연결
-
-analyzer/cache.py — API 분석 결과 캐시
-
-analyzer/__init__.py — 전체 analyze() 파이프라인
-
-실시간 분석 연결
-
-pipeline.py — URL 입력부터 Collector와 Analyzer를 연결하는 전체 파이프라인
-
-api.py — 프론트엔드에서 분석을 요청할 수 있는 API
-
-API 키는 .env에 저장하며 GitHub에 커밋하지 않습니다.
+2.0(2026년 12월): 전재호. API·워커·DB 구조, 평가, 화면을 다시 만들었습니다. 개발에 Claude Code를 사용했습니다.

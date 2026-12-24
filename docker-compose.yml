@@ -1,0 +1,53 @@
+x-backend: &backend
+  build: { context: ./backend, target: api }
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://commentmap:commentmap@db:5432/commentmap
+    DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-1.0}
+    CLIENT_HASH_SALT: ${CLIENT_HASH_SALT:-local-only}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: commentmap
+      POSTGRES_PASSWORD: commentmap
+      POSTGRES_DB: commentmap
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commentmap"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *backend
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    <<: *backend
+    build: { context: ./backend, target: worker }
+    environment:
+      <<: *env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+    volumes: [worker:/data]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    build: ./frontend
+    environment: { API_URL: "http://api:8000" }
+    ports: ["127.0.0.1:${PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  db:
+  worker:

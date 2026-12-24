@@ -1,0 +1,20 @@
+import type { NextRequest } from "next/server";
+
+// 브라우저는 같은 도메인만 부르고, 백엔드는 외부에 열지 않는다. 주소를 실행 시점에 읽으려고 rewrites 대신 쓴다.
+async function proxy(req: NextRequest) {
+  const base = process.env.API_URL ?? "http://localhost:8000";
+  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown";
+  try {
+    const res = await fetch(`${base}${req.nextUrl.pathname}${req.nextUrl.search}`, {
+      method: req.method,
+      headers: { "content-type": "application/json", "x-client-ip": ip },
+      body: req.method === "POST" ? await req.text() : undefined,
+      cache: "no-store",
+    });
+    return new Response(res.body, { status: res.status, headers: { "content-type": "application/json" } });
+  } catch {
+    return Response.json({ detail: "분석 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+  }
+}
+
+export { proxy as GET, proxy as POST };

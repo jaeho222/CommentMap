@@ -1,0 +1,7 @@
+{
+  "claims": 1054,
+  "grounded_rate": 1.0,
+  "singleton_rate": 0.815,
+  "near_duplicate_rate": 0.0095,
+  "stance_conflict_rate": 0.033
+}

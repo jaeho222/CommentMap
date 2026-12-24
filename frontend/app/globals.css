@@ -1,27 +1,41 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@font-face {
+  font-family: "SUIT";
+  src: url("./fonts/SUIT-Variable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 빨강·파랑은 국내 정당 색과 겹쳐서 입장 색으로 쓰지 않는다. */
+@theme {
+  --font-sans: "SUIT", system-ui, sans-serif;
+  --color-ink: #20242a;
+  --color-mute: #626a73;
+  --color-line: #d5dade;
+  --color-wash: #eef1f3;
+  --color-neg: #8e2f6b;
+  --color-neg-wash: #f7ebf2;
+  --color-pos: #14694b;
+  --color-pos-wash: #e6f2ec;
+  --color-neu: #9aa3ab;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  font-family: var(--font-plex-sans), sans-serif;
+  color: var(--color-ink);
+  background: #fff;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

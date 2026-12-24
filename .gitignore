@@ -12,3 +12,8 @@ venv/
 .venv/
 *.pyc
 .cache/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.cache/
+!.env.example
